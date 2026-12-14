@@ -1,6 +1,6 @@
 # Booking section
 
-The "Book your appointment" section on the home page talks to the clinic's Google Apps Script backend.
+The "Book your appointment" form on the booking page (`/booking/`) talks to the clinic's Google Apps Script backend.
 
 - Markup: the `#booking` section in `src/build.mjs` (run `node src/build.mjs` after editing)
 - Behaviour: `assets/js/booking.js`, with every setting in the `CONFIG` block at the top (API URL, time zone, 7-day window, periods, service names, doctor names, clinic phone, message limit, draft key)

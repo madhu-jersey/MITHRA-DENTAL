@@ -383,7 +383,7 @@ a.chip:hover { border-color: var(--red); color: var(--red); transform: translate
 .why__col.is-in .why__rule::after, html:not(.js) .why__rule::after { transform: scaleX(1); }
 .why__top { display: flex; align-items: center; justify-content: space-between; }
 .why__num { font-family: var(--font-head); font-weight: 600; font-size: 15px; color: var(--maroon); letter-spacing: .06em; }
-.why__col h3 { font-size: 22px; margin-top: 22px; }
+.why__col h2 { font-size: 22px; margin-top: 22px; }
 .why__col p { margin-top: 10px; font-size: 16px; }
 
 /* ---------- Doctors ---------- */
@@ -459,7 +459,7 @@ select.input {
 .form-msg--err { background: var(--white); border: 2px solid var(--red); margin-top: 20px; text-align: left; padding: 18px 22px; }
 .form-msg__icon { width: 64px; height: 64px; border-radius: 50%; background: var(--red); color: var(--white); display: grid; place-items: center; margin: 0 auto 18px; }
 .form-msg__icon .icon { width: 30px; height: 30px; stroke-width: 2.6; }
-.form-msg h3 { font-size: 26px; }
+.form-msg h2 { font-size: 26px; }
 .form-msg p { margin: 10px auto 20px; max-width: 460px; }
 .form-msg .tbc { margin-bottom: 18px; white-space: normal; text-align: left; border-radius: 12px; }
 @keyframes scaleIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
@@ -1452,13 +1452,13 @@ body { font-size: 17.5px; letter-spacing: 0.002em; }
   opacity: 0; pointer-events: none;
 }
 .js .why__col .icon-box { opacity: 0; transform: scale(.5) rotate(-18deg); }
-.js .why__col .why__num, .js .why__col h3, .js .why__col p { opacity: 0; transform: translateY(12px); }
+.js .why__col .why__num, .js .why__col h2, .js .why__col p { opacity: 0; transform: translateY(12px); }
 .js .why__col.is-in .icon-box { opacity: 1; transform: none; transition: opacity .3s var(--ease) calc(var(--t) + .35s), transform .7s cubic-bezier(.34, 1.56, .64, 1) calc(var(--t) + .35s), background-color .35s var(--ease), color .35s var(--ease); }
 .js .why__col.is-in .icon-box::after { animation: whyRipple .9s var(--ease-out-expo) calc(var(--t) + .55s) 1 both; }
 @keyframes whyRipple { 0% { opacity: .6; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
-.js .why__col.is-in .why__num, .js .why__col.is-in h3, .js .why__col.is-in p { opacity: 1; transform: none; transition: opacity .5s var(--ease), transform .7s var(--ease-out-expo); }
+.js .why__col.is-in .why__num, .js .why__col.is-in h2, .js .why__col.is-in p { opacity: 1; transform: none; transition: opacity .5s var(--ease), transform .7s var(--ease-out-expo); }
 .js .why__col.is-in .why__num { transition-delay: calc(var(--t) + .45s); }
-.js .why__col.is-in h3 { transition-delay: calc(var(--t) + .5s); }
+.js .why__col.is-in h2 { transition-delay: calc(var(--t) + .5s); }
 .js .why__col.is-in p { transition-delay: calc(var(--t) + .58s); }
 
 /* Hover: the stage lights up */
@@ -1467,7 +1467,7 @@ body { font-size: 17.5px; letter-spacing: 0.002em; }
 .why__col:hover .why__num { color: var(--red); }
 
 @media (prefers-reduced-motion: reduce) {
-  .js .why__col .icon-box, .js .why__col .why__num, .js .why__col h3, .js .why__col p { opacity: 1 !important; transform: none !important; }
+  .js .why__col .icon-box, .js .why__col .why__num, .js .why__col h2, .js .why__col p { opacity: 1 !important; transform: none !important; }
   .why__col .icon-box::after { animation: none !important; }
   .js .doc__media .doc__reveal::before { transform: scaleY(0) !important; }
   .js .doc__media .doc__photo .ph, .js .doc__media .doc__chip, .js .doc__media::before { opacity: 1 !important; transform: none !important; }
@@ -1774,7 +1774,7 @@ body { font-size: 16.5px; }
 
 /* Why choose us */
 .why__col { padding-top: 24px; }
-.why__col h3 { font-size: 19px; margin-top: 16px; }
+.why__col h2 { font-size: 19px; margin-top: 16px; }
 .why__col p { margin-top: 8px; font-size: 15px; }
 
 /* Services */

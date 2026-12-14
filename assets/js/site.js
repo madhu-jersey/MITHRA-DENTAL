@@ -76,7 +76,15 @@
   });
   window.addEventListener("pageshow", function (e) { if (e.persisted) doc.body.classList.remove("is-leaving"); });
 
-  // Arriving from a service page: ?service=implants#booking
+  // Links from when the site was one page (/#about, /?service=implants#booking) go to the section's own page
+  (function () {
+    if (!$(".hero[data-particles]")) return;
+    var id = window.location.hash.slice(1);
+    var folder = id === "why" ? "why-choose-us" : id;
+    if (/^(about|why|services|doctors|gallery|reviews|booking|contact|faq)$/.test(id)) window.location.replace(folder + "/" + window.location.search);
+  })();
+
+  // Arriving at the booking page with a choice made: booking/?service=implants
   (function () {
     var p = new URLSearchParams(window.location.search);
     if (p.get("service") || p.get("doctor")) preselect(p.get("service"), p.get("doctor"));
@@ -98,43 +106,6 @@
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-
-  /* ------------------------------------------------------------------
-     Scroll spy (home page): highlight the nav link for the section in view.
-     Sections without their own link (why, booking, faq) keep the previous
-     link active. Uses aria-current="location" for in-page sections.
-  ------------------------------------------------------------------ */
-  (function () {
-    var navLinks = $$('.nav a[href^="#"]');
-    if (!navLinks.length) return;
-    var targets = navLinks.map(function (a) {
-      var id = a.getAttribute("href").slice(1);
-      return { link: a, el: id === "top" ? null : doc.getElementById(id) };
-    }).filter(function (t) { return t.el || t.link.getAttribute("href") === "#top"; });
-    var current = null, queued = false;
-    var setActive = function (link) {
-      if (link === current) return;
-      navLinks.forEach(function (a) { a.removeAttribute("aria-current"); });
-      if (link) link.setAttribute("aria-current", link.getAttribute("href") === "#top" ? "page" : "location");
-      current = link;
-    };
-    var update = function () {
-      queued = false;
-      var line = (header ? header.getBoundingClientRect().bottom : 0) + window.innerHeight * 0.3;
-      // Home until a linked section's top passes the line; then the closest such section wins.
-      // (Nav order differs from page order, so compare positions, not list order.)
-      var active = targets[0].link, best = -Infinity;
-      targets.forEach(function (t) {
-        if (!t.el) return;
-        var top = t.el.getBoundingClientRect().top;
-        if (top <= line && top > best) { best = top; active = t.link; }
-      });
-      setActive(active);
-    };
-    window.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-    window.addEventListener("resize", update);
-    update();
-  })();
 
   /* ------------------------------------------------------------------
      Mobile menu (focus trap, Esc to close)
