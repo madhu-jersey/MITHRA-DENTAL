@@ -1,5 +1,5 @@
-// Static site generator: builds the home page, one page per section (about, services,
-// doctors, gallery, ...) and the five service pages from one shared layout.
+// Static site generator: builds the home page and the five service pages
+// from one shared layout and one service template.
 // Run:  node src/build.mjs
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,25 +30,19 @@ const ph = (label, note = "Photo to be supplied by client", cls = "", ic = "imag
 /* ------------------------------------------------------------------ */
 /* Shared layout                                                       */
 /* ------------------------------------------------------------------ */
-// Section pages: id -> folder. Home keeps the hero only.
-const PAGES = {
-  about: "about", why: "why-choose-us", services: "services", doctors: "doctors", gallery: "gallery",
-  reviews: "reviews", booking: "booking", contact: "contact", faq: "faq",
-};
-
-function links(base, current) {
+function links(base) {
   const h = base || "";
   return {
-    base: h, // prefix for asset paths ("" on the home page, "../" on section pages, "../../" on service pages)
+    base: h, // prefix for asset paths ("" on the home page, "../../" on service pages)
     home: base ? base : "#top",
-    sec: (id) => `${h}${PAGES[id]}/`,
+    sec: (id) => `${h}#${id}`,
     book: (service, doctor) => {
-      if (current === "booking") return `#booking`;
+      if (!base) return `#booking`;
       const q = new URLSearchParams();
       if (service) q.set("service", service);
       if (doctor) q.set("doctor", doctor);
       const qs = q.toString();
-      return `${h}${PAGES.booking}/${qs ? "?" + qs : ""}`;
+      return `${base}${qs ? "?" + qs : ""}#booking`;
     },
     service: (slug) => `${h}services/${slug}/`,
   };
@@ -148,13 +142,11 @@ function footer(L) {
         <ul>
           <li><a href="${L.home}">Home</a></li>
           <li><a href="${L.sec("about")}">About</a></li>
-          <li><a href="${L.sec("why")}">Why Choose Us</a></li>
           <li><a href="${L.sec("services")}">Services</a></li>
           <li><a href="${L.sec("doctors")}">Doctors</a></li>
           <li><a href="${L.sec("gallery")}">Gallery</a></li>
           <li><a href="${L.sec("reviews")}">Reviews</a></li>
           <li><a href="${L.sec("contact")}">Contact</a></li>
-          <li><a href="${L.sec("faq")}">FAQ</a></li>
         </ul>
       </div>
       <div>
@@ -185,7 +177,7 @@ function footer(L) {
 }
 
 function layout({ title, description, base, current, body, extra = "" }) {
-  const L = links(base, current);
+  const L = links(base);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -284,10 +276,9 @@ const LIGHTBOX = `
   </div>`;
 
 /* ------------------------------------------------------------------ */
-/* Home hero and the section pages                                     */
+/* Home page                                                           */
 /* ------------------------------------------------------------------ */
-// Returns the markup of every section; each one is written to its own page below
-function sections(L) {
+function home(L) {
   const serviceCards = services
     .map(
       (s, i) => `
@@ -382,9 +373,9 @@ function sections(L) {
       if (p.state === "photo") {
         const focus = esc(p.focus || "center");
         const o = p.opt;
-        const src = L.base + (o ? o.small.src : p.src);
-        const srcset = o ? ` srcset="${L.base}${o.small.src} ${o.small.w}w, ${L.base}${o.large.src} ${o.large.w}w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"` : "";
-        full = ` data-full="${L.base}${o ? o.large.src : p.src}"`;
+        const src = o ? o.small.src : p.src;
+        const srcset = o ? ` srcset="${o.small.src} ${o.small.w}w, ${o.large.src} ${o.large.w}w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"` : "";
+        full = ` data-full="${o ? o.large.src : p.src}"`;
         dims = ` data-w="${p.size.width}" data-h="${p.size.height}"`;
         media = `<img class="gitem__img" src="${src}"${srcset} width="${p.size.width}" height="${p.size.height}" alt="${esc(p.alt)}" loading="lazy" decoding="async" style="object-position:${focus}">`;
       } else {
@@ -452,14 +443,13 @@ function sections(L) {
   const faqs = [
     { q: "What services does Sree Mithra provide?", a: "Dental, cosmetology, implants, facial trauma and maxillofacial care." },
     { q: "What are the clinic hours?", a: "Monday to Saturday, 9 am to 8 pm. Sunday, 9 am to 5 pm." },
-    { q: "How do I book an appointment?", html: `Use the <a class="hl" href="${L.book()}">online booking form</a> or call the clinic on <a class="hl" href="${clinic.phoneHref}">${clinic.phoneDisplay}</a>.` },
+    { q: "How do I book an appointment?", html: `Use the <a class="hl" href="#booking">booking form on this page</a> or call the clinic on <a class="hl" href="${clinic.phoneHref}">${clinic.phoneDisplay}</a>.` },
     { q: "Where is the clinic located?", a: "Sree Satya Plaza, Velpur Rd, opposite Masjid Complex, Venkatarayapuram, Tanuku." },
     { q: "Do you handle emergencies or facial injuries?", a: "Emergency arrangements are being confirmed. Please call the clinic on " + clinic.phoneDisplay + " for advice.", tbc: true },
     { q: "Do you accept insurance?", a: "Insurance details are being confirmed. Please call the clinic to ask.", tbc: true },
   ];
 
-  return {
-    hero: `
+  return `
 <section class="hero" aria-labelledby="hero-title" data-float-scope data-particles>
   <div class="hero__bg" aria-hidden="true"></div>
   <div class="dots" aria-hidden="true"></div>
@@ -474,8 +464,8 @@ function sections(L) {
       </h1>
       <p class="hero__sub" data-hero style="--d:520ms">Dental, implant, cosmetic, and facial and jaw care from specialists at our clinic in Tanuku.</p>
       <div class="btn-row hero__actions" data-hero style="--d:660ms">
-        <a class="btn btn--primary" ${bookAttrs(L)}><span data-i18n="book">Book Appointment</span>${icon("arrow")}</a>
-        <a class="btn btn--outline" href="${L.sec("services")}">Explore Services${icon("arrow")}</a>
+        <a class="btn btn--primary" href="#booking"><span data-i18n="book">Book Appointment</span>${icon("arrow")}</a>
+        <a class="btn btn--outline" href="#services">Explore Services${icon("arrow")}</a>
       </div>
       <ul class="chips" data-hero style="--d:780ms" aria-label="Services">
         ${services.map((s) => `<li><a class="chip" href="${L.service(s.slug)}">${s.name}</a></li>`).join("")}
@@ -546,15 +536,14 @@ function sections(L) {
     </div>
   </div>
   <div class="scroll-cue" aria-hidden="true"><span class="scroll-cue__mouse"></span>Scroll</div>
-</section>`,
+</section>
 
-    about: `
 <section class="section" id="about" aria-labelledby="about-title">
   <div class="container about">
     <div class="ab-plate" data-reveal="scale">
       <span class="ab-plate__glyph" aria-hidden="true" lang="te">శ్రీ</span>
       <div class="ab-plate__brand">
-        <span class="ab-plate__mark ab-plate__mark--logo" aria-hidden="true">${logoImg(L.base, 96)}</span>
+        <span class="ab-plate__mark ab-plate__mark--logo" aria-hidden="true">${logoImg("", 96)}</span>
         <div>
           <p class="ab-plate__name">Sree Mithra</p>
           <p class="ab-plate__tag">Dental &amp; Maxface Specialists</p>
@@ -579,14 +568,13 @@ function sections(L) {
         <li data-reveal><span class="ab-points__icon">${icon("users")}</span><div><strong>Patient-centred approach</strong><span>Unhurried consultations, clear explanations.</span></div></li>
       </ul>
       <div class="btn-row" data-reveal>
-        <a class="btn btn--primary" ${bookAttrs(L)}>Book Appointment${icon("arrow")}</a>
-        <a class="btn btn--outline" href="${L.sec("doctors")}">Meet Our Doctors${icon("arrow")}</a>
+        <a class="btn btn--primary" href="#booking">Book Appointment${icon("arrow")}</a>
+        <a class="btn btn--outline" href="#doctors">Meet Our Doctors${icon("arrow")}</a>
       </div>
     </div>
   </div>
-</section>`,
+</section>
 
-    why: `
 <section class="section section--off" id="why" aria-labelledby="why-title">
   <div class="container">
     <div class="section-head">
@@ -595,9 +583,8 @@ function sections(L) {
     </div>
     <div class="why" data-stagger="400">${why}</div>
   </div>
-</section>`,
+</section>
 
-    services: `
 <section class="section services-sec" id="services" aria-labelledby="services-title">
   <div class="dots services-sec__dots" aria-hidden="true" data-parallax="30"></div>
   <div class="container">
@@ -608,9 +595,8 @@ function sections(L) {
     </div>
     <div class="services-grid" data-stagger="90">${serviceCards}</div>
   </div>
-</section>`,
+</section>
 
-    doctors: `
 <section class="section section--off" id="doctors" aria-labelledby="doctors-title">
   <div class="container">
     <div class="section-head">
@@ -619,9 +605,8 @@ function sections(L) {
     </div>
     <div class="doctors">${docCards}</div>
   </div>
-</section>`,
+</section>
 
-    gallery: `
 <section class="section" id="gallery" aria-labelledby="gallery-title">
   <div class="container">
     <div class="section-head section-head--split">
@@ -645,9 +630,8 @@ function sections(L) {
       </button>
     </div>` : ""}
   </div>
-</section>`,
+</section>
 
-    reviews: `
 <section class="section section--blush" id="reviews" aria-labelledby="reviews-title">
   <div class="container">
     <div class="section-head section-head--split">
@@ -685,12 +669,11 @@ function sections(L) {
     </div>
     <div class="btn-row rv-actions" data-reveal>
       <a class="btn btn--outline" href="${rv.reviewsUrl}" target="_blank" rel="noopener">View all Google reviews${icon("external")}<span class="sr-only"> (opens in a new tab)</span></a>
-      <a class="btn btn--primary" ${bookAttrs(L)}>Book Appointment${icon("arrow")}</a>
+      <a class="btn btn--primary" href="#booking">Book Appointment${icon("arrow")}</a>
     </div>
   </div>
-</section>`,
+</section>
 
-    booking: `
 <section class="section section--off bk" id="booking" aria-labelledby="booking-title">
   <div class="container">
     <div class="bk__shell" data-reveal="scale">
@@ -831,9 +814,8 @@ function sections(L) {
       </div>
     </div>
   </div>
-</section>`,
+</section>
 
-    contact: `
 <section class="section" id="contact" aria-labelledby="contact-title">
   <div class="container">
     <div class="section-head">
@@ -865,7 +847,7 @@ function sections(L) {
             </div>
           </div>
           <div class="ccard__actions">
-            <a class="btn btn--primary" ${bookAttrs(L)}>Book Appointment${icon("arrow")}</a>
+            <a class="btn btn--primary" href="#booking">Book Appointment${icon("arrow")}</a>
             <a class="btn btn--outline" href="${clinic.directions}" target="_blank" rel="noopener">Get Directions${icon("external")}<span class="sr-only"> (opens in a new tab)</span></a>
           </div>
         </div>
@@ -879,9 +861,8 @@ function sections(L) {
       </div>
     </div>
   </div>
-</section>`,
+</section>
 
-    faq: `
 <section class="section section--off" id="faq" aria-labelledby="faq-title">
   <div class="container faq">
     <div class="faq__aside">
@@ -891,26 +872,7 @@ function sections(L) {
     </div>
     ${accordion("faq", faqs)}
   </div>
-</section>`,
-  };
-}
-
-const home = (L) => sections(L).hero + closingBand(L);
-
-// One section as its own page: breadcrumb, the section, then the closing band.
-// The section title becomes the page's h1, so the headings below it move up a level too.
-function sectionPage(id, name) {
-  return (L) => `
-<nav class="crumbs" aria-label="Breadcrumb">
-  <div class="container">
-    <ol>
-      <li><a href="${L.home}">Home</a></li>
-      <li><span aria-current="page">${name}</span></li>
-    </ol>
-  </div>
-</nav>
-${sections(L)[id].replace(/<(\/?)h2\b/g, "<$1h1").replace(/<(\/?)h3\b/g, "<$1h2")}
-${id === "booking" ? "" : closingBand(L)}`;
+</section>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1069,42 +1031,13 @@ write(
     base: "",
     current: "home",
     body: home,
-    extra: `
+    extra: LIGHTBOX + `
 <script src="assets/js/particles.js" defer></script>
-<script src="assets/js/mascot-eyes.js" defer></script>`,
+<script src="assets/js/mascot-eyes.js" defer></script>
+<script src="assets/js/gallery.js" defer></script>
+<script src="assets/js/booking.js" defer></script>`,
   })
 );
-
-const sectionPages = [
-  ["about", "About", "About Us", "A specialist clinic in Tanuku for dental, implant and cosmetic care, facial trauma and maxillofacial conditions."],
-  ["why", "Why Choose Us", "Why Choose Us", "Why patients choose Sree Mithra in Tanuku: dental, implant and maxillofacial specialists in one clinic."],
-  ["services", "Services", "Our Services", "Dental, cosmetology, implant, facial trauma and maxillofacial services at Sree Mithra, Tanuku."],
-  ["doctors", "Doctors", "Our Doctors", "Meet the specialist doctors at Sree Mithra Dental & Maxface Specialists, Tanuku."],
-  ["gallery", "Gallery", "Clinic Gallery", "A look inside Sree Mithra in Tanuku, from reception to the treatment rooms."],
-  ["reviews", "Reviews", "Patient Reviews", "Google reviews from patients of Sree Mithra Dental & Maxface Specialists, Tanuku."],
-  ["booking", "Book Appointment", "Book an Appointment", "Request an appointment at Sree Mithra, Tanuku. We confirm your visit by phone."],
-  ["contact", "Contact", "Contact Us", `Address, opening hours, map and phone number for Sree Mithra, Tanuku. Call ${clinic.phoneDisplay}.`],
-  ["faq", "FAQ", "Frequently Asked Questions", "Answers about services, clinic hours, booking and location at Sree Mithra, Tanuku."],
-];
-const sectionExtra = {
-  gallery: LIGHTBOX + `
-<script src="../assets/js/gallery.js" defer></script>`,
-  booking: `
-<script src="../assets/js/booking.js" defer></script>`,
-};
-for (const [id, name, title, description] of sectionPages) {
-  write(
-    `${PAGES[id]}/index.html`,
-    layout({
-      title: `${title} | Sree Mithra Dental & Maxface Specialists, Tanuku`,
-      description,
-      base: "../",
-      current: id,
-      body: sectionPage(id, name),
-      extra: sectionExtra[id],
-    })
-  );
-}
 
 for (const s of services) {
   write(

@@ -1,11 +1,11 @@
 # Sree Mithra Dental & Maxface Specialists: website
 
-A static site with no framework. The home page, one page per section and five service pages are generated from one layout.
+A static site with no framework. The home page and five service pages are generated from one layout and one service template.
 
 ```
 src/data.mjs      clinic facts, doctors, all service content (draft medical copy)
 src/icons.mjs     inline SVG icon set
-src/build.mjs     templates, writes index.html, <section>/index.html and services/<slug>/index.html
+src/build.mjs     templates, writes index.html + services/<slug>/index.html
 src/serve.mjs     local preview server (no dependencies)
 assets/css/site.css
 assets/js/site.js booking form, menu, lightbox, carousel, reveals, parallax
@@ -13,7 +13,7 @@ assets/js/site.js booking form, menu, lightbox, carousel, reveals, parallax
 
 Build: `node src/build.mjs`. Preview: `node src/serve.mjs`, then open http://localhost:4173.
 
-Routes are `/` (hero), `/about/`, `/why-choose-us/`, `/services/`, `/doctors/`, `/gallery/`, `/reviews/`, `/booking/`, `/contact/`, `/faq/`, and the service pages `/services/dental/`, `/services/cosmetology/`, `/services/implants/`, `/services/facial-trauma/` and `/services/maxillofacial/`. Any static host serves these as folder index pages. Upload everything except `src/`.
+Routes are `/`, `/services/dental/`, `/services/cosmetology/`, `/services/implants/`, `/services/facial-trauma/` and `/services/maxillofacial/`. Any static host serves these as folder index pages. Upload everything except `src/`.
 
 External resources: Google Fonts (Inter, Plus Jakarta Sans, `display=swap`) and the Google Maps embed. Scrolling is the browser's native scrolling (no smooth-scroll library), so the wheel responds instantly; in-page links glide to their section.
 
